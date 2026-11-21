@@ -42,14 +42,15 @@ data class DepensesUiState(
 )
 
 class DepensesViewModel(
-    private val repository: ColocRepository
+    private val repository: ColocRepository,
+    private val groupeId: Long
 ) : ViewModel() {
 
     private val _erreur = MutableStateFlow<String?>(null)
 
     val uiState: StateFlow<DepensesUiState> = combine(
-        repository.colocataires,
-        repository.depenses,
+        repository.observerColocataires(groupeId),
+        repository.observerDepenses(groupeId),
         _erreur
     ) { colocataires, depenses, erreur ->
         val total = depenses.sumOf { it.montant }
@@ -99,7 +100,7 @@ class DepensesViewModel(
         viewModelScope.launch {
             try {
                 _erreur.value = null
-                repository.ajouterDepense(titre, montant, payeurId)
+                repository.ajouterDepense(groupeId, titre, montant, payeurId)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

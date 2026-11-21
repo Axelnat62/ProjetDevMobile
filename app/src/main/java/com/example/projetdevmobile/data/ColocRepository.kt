@@ -11,22 +11,27 @@ import com.example.projetdevmobile.model.Depense
 import com.example.projetdevmobile.model.Groupe
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-interface ColocRepository {
-    val groupe: Flow<Groupe?>
-    val colocataires: Flow<List<Colocataire>>
-    val articlesCourse: Flow<List<ArticleCourse>>
-    val depenses: Flow<List<Depense>>
 
-    suspend fun enregistrerGroupe(nom: String, codeInvitation: String)
-    suspend fun ajouterColocataire(nom: String)
+interface ColocRepository {
+    val groupes: Flow<List<Groupe>>
+
+    fun observerGroupe(groupeId: Long): Flow<Groupe?>
+    fun observerColocataires(groupeId: Long): Flow<List<Colocataire>>
+    fun observerArticlesCourse(groupeId: Long): Flow<List<ArticleCourse>>
+    fun observerDepenses(groupeId: Long): Flow<List<Depense>>
+
+    suspend fun creerGroupe(nom: String): Long
+    suspend fun supprimerGroupe(groupeId: Long)
+
+    suspend fun ajouterColocataire(groupeId: Long, nom: String)
     suspend fun supprimerColocataire(id: Long)
 
-    suspend fun ajouterArticle(nom: String)
+    suspend fun ajouterArticle(groupeId: Long, nom: String)
     suspend fun changerStatutArticle(id: Long, achete: Boolean)
     suspend fun supprimerArticle(id: Long)
-    suspend fun supprimerArticlesAchetes()
+    suspend fun supprimerArticlesAchetes(groupeId: Long)
 
-    suspend fun ajouterDepense(titre: String, montant: Double, payeurId: Long)
+    suspend fun ajouterDepense(groupeId: Long, titre: String, montant: Double, payeurId: Long)
     suspend fun supprimerDepense(id: Long)
 }
 
@@ -38,29 +43,29 @@ class RoomColocRepository(
     private val courseDao = db.courseDao()
     private val depenseDao = db.depenseDao()
 
-    override val groupe: Flow<Groupe?> =
-        groupeDao.observerGroupe().map { entity ->
-            entity?.let {
-                Groupe(
-                    id = it.id,
-                    nom = it.nom,
-                    codeInvitation = it.codeInvitation
-                )
-            }
+
+    override val groupes: Flow<List<Groupe>> =
+        groupeDao.observerGroupes().map { liste ->
+            liste.map { Groupe(id = it.id, nom = it.nom, codeInvitation = it.codeInvitation) }
         }
 
-    override val colocataires: Flow<List<Colocataire>> =
-        groupeDao.observerColocataires().map { liste ->
+    override fun observerGroupe(groupeId: Long): Flow<Groupe?> =
+        groupeDao.observerGroupeParId(groupeId).map { entity ->
+            entity?.let { Groupe(id = it.id, nom = it.nom, codeInvitation = it.codeInvitation) }
+        }
+
+    override fun observerColocataires(groupeId: Long): Flow<List<Colocataire>> =
+        groupeDao.observerColocataires(groupeId).map { liste ->
             liste.map { Colocataire(id = it.id, nom = it.nom) }
         }
 
-    override val articlesCourse: Flow<List<ArticleCourse>> =
-        courseDao.observerArticles().map { liste ->
+    override fun observerArticlesCourse(groupeId: Long): Flow<List<ArticleCourse>> =
+        courseDao.observerArticles(groupeId).map { liste ->
             liste.map { ArticleCourse(id = it.id, nom = it.nom, achete = it.achete) }
         }
 
-    override val depenses: Flow<List<Depense>> =
-        depenseDao.observerDepenses().map { liste ->
+    override fun observerDepenses(groupeId: Long): Flow<List<Depense>> =
+        depenseDao.observerDepenses(groupeId).map { liste ->
             liste.map {
                 Depense(
                     id = it.id,
@@ -72,32 +77,34 @@ class RoomColocRepository(
             }
         }
 
-    override suspend fun enregistrerGroupe(nom: String, codeInvitation: String) {
-        val nomPropre = nom.trim()
-        val codePropre = codeInvitation.trim().uppercase()
-        require(nomPropre.isNotBlank()) { "Le nom du groupe ne peut pas être vide." }
-        require(codePropre.isNotBlank()) { "Le code d'invitation ne peut pas être vide." }
 
-        // On fixe id = 1L pour garder un seul groupe actif et pouvoir le modifier
-        groupeDao.enregistrerGroupe(
-            GroupeEntity(id = 1L, nom = nomPropre, codeInvitation = codePropre)
+    override suspend fun creerGroupe(nom: String): Long {
+        val nomPropre = nom.trim()
+        require(nomPropre.isNotBlank()) { "Le nom du groupe ne peut pas être vide." }
+        val codeAuto = genererCodeInvitation()
+        return groupeDao.insererGroupe(
+            GroupeEntity(nom = nomPropre, codeInvitation = codeAuto)
         )
     }
 
-    override suspend fun ajouterColocataire(nom: String) {
+    override suspend fun supprimerGroupe(groupeId: Long) {
+        groupeDao.supprimerGroupe(groupeId)
+    }
+
+    override suspend fun ajouterColocataire(groupeId: Long, nom: String) {
         val nomPropre = nom.trim()
         require(nomPropre.isNotBlank()) { "Le nom du colocataire ne peut pas être vide." }
-        groupeDao.insererColocataire(ColocataireEntity(nom = nomPropre))
+        groupeDao.insererColocataire(ColocataireEntity(groupeId = groupeId, nom = nomPropre))
     }
 
     override suspend fun supprimerColocataire(id: Long) {
         groupeDao.supprimerColocataire(id)
     }
 
-    override suspend fun ajouterArticle(nom: String) {
+    override suspend fun ajouterArticle(groupeId: Long, nom: String) {
         val nomPropre = nom.trim()
         require(nomPropre.isNotBlank()) { "Le nom de l'article ne peut pas être vide." }
-        courseDao.inserer(ArticleCourseEntity(nom = nomPropre, achete = false))
+        courseDao.inserer(ArticleCourseEntity(groupeId = groupeId, nom = nomPropre, achete = false))
     }
 
     override suspend fun changerStatutArticle(id: Long, achete: Boolean) {
@@ -108,11 +115,11 @@ class RoomColocRepository(
         courseDao.supprimer(id)
     }
 
-    override suspend fun supprimerArticlesAchetes() {
-        courseDao.supprimerAchetes()
+    override suspend fun supprimerArticlesAchetes(groupeId: Long) {
+        courseDao.supprimerAchetes(groupeId)
     }
 
-    override suspend fun ajouterDepense(titre: String, montant: Double, payeurId: Long) {
+    override suspend fun ajouterDepense(groupeId: Long, titre: String, montant: Double, payeurId: Long) {
         val titrePropre = titre.trim()
         require(titrePropre.isNotBlank()) { "Le titre de la dépense est obligatoire." }
         require(montant > 0.0) { "Le montant doit être supérieur à 0." }
@@ -120,6 +127,7 @@ class RoomColocRepository(
 
         depenseDao.inserer(
             DepenseEntity(
+                groupeId = groupeId,
                 titre = titrePropre,
                 montant = montant,
                 payeurId = payeurId,
@@ -130,5 +138,10 @@ class RoomColocRepository(
 
     override suspend fun supprimerDepense(id: Long) {
         depenseDao.supprimer(id)
+    }
+
+    private fun genererCodeInvitation(): String {
+        val caracteres = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+        return (1..6).map { caracteres.random() }.joinToString("")
     }
 }

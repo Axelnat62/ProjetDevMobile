@@ -2,20 +2,25 @@ package com.example.projetdevmobile.data.local
 
 import androidx.room.Dao
 import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface GroupeDao {
-    @Query("SELECT * FROM groupes LIMIT 1")
-    fun observerGroupe(): Flow<GroupeEntity?>
+    @Query("SELECT * FROM groupes ORDER BY id DESC")
+    fun observerGroupes(): Flow<List<GroupeEntity>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun enregistrerGroupe(groupe: GroupeEntity): Long
+    @Query("SELECT * FROM groupes WHERE id = :groupeId")
+    fun observerGroupeParId(groupeId: Long): Flow<GroupeEntity?>
 
-    @Query("SELECT * FROM colocataires ORDER BY nom ASC")
-    fun observerColocataires(): Flow<List<ColocataireEntity>>
+    @Insert
+    suspend fun insererGroupe(groupe: GroupeEntity): Long
+
+    @Query("DELETE FROM groupes WHERE id = :groupeId")
+    suspend fun supprimerGroupe(groupeId: Long)
+
+    @Query("SELECT * FROM colocataires WHERE groupeId = :groupeId ORDER BY nom ASC")
+    fun observerColocataires(groupeId: Long): Flow<List<ColocataireEntity>>
 
     @Insert
     suspend fun insererColocataire(colocataire: ColocataireEntity): Long
@@ -29,8 +34,8 @@ interface GroupeDao {
 
 @Dao
 interface CourseDao {
-    @Query("SELECT * FROM articles_course ORDER BY achete ASC, id DESC")
-    fun observerArticles(): Flow<List<ArticleCourseEntity>>
+    @Query("SELECT * FROM articles_course WHERE groupeId = :groupeId ORDER BY achete ASC, id DESC")
+    fun observerArticles(groupeId: Long): Flow<List<ArticleCourseEntity>>
 
     @Insert
     suspend fun inserer(article: ArticleCourseEntity): Long
@@ -41,14 +46,14 @@ interface CourseDao {
     @Query("DELETE FROM articles_course WHERE id = :id")
     suspend fun supprimer(id: Long)
 
-    @Query("DELETE FROM articles_course WHERE achete = 1")
-    suspend fun supprimerAchetes()
+    @Query("DELETE FROM articles_course WHERE groupeId = :groupeId AND achete = 1")
+    suspend fun supprimerAchetes(groupeId: Long)
 }
 
 @Dao
 interface DepenseDao {
-    @Query("SELECT * FROM depenses ORDER BY dateMillis DESC, id DESC")
-    fun observerDepenses(): Flow<List<DepenseEntity>>
+    @Query("SELECT * FROM depenses WHERE groupeId = :groupeId ORDER BY dateMillis DESC, id DESC")
+    fun observerDepenses(groupeId: Long): Flow<List<DepenseEntity>>
 
     @Insert
     suspend fun inserer(depense: DepenseEntity): Long

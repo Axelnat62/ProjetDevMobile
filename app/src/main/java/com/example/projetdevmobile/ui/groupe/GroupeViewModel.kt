@@ -21,14 +21,15 @@ data class GroupeUiState(
 )
 
 class GroupeViewModel(
-    private val repository: ColocRepository
+    private val repository: ColocRepository,
+    private val groupeId: Long
 ) : ViewModel() {
 
     private val _erreur = MutableStateFlow<String?>(null)
 
     val uiState: StateFlow<GroupeUiState> = combine(
-        repository.groupe,
-        repository.colocataires,
+        repository.observerGroupe(groupeId),
+        repository.observerColocataires(groupeId),
         _erreur
     ) { groupe, colocataires, erreur ->
         GroupeUiState(
@@ -43,24 +44,11 @@ class GroupeViewModel(
         initialValue = GroupeUiState()
     )
 
-    fun enregistrerGroupe(nom: String, codeInvitation: String) {
-        viewModelScope.launch {
-            try {
-                _erreur.value = null
-                repository.enregistrerGroupe(nom, codeInvitation)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _erreur.value = e.message ?: "Impossible d'enregistrer le groupe."
-            }
-        }
-    }
-
     fun ajouterColocataire(nom: String) {
         viewModelScope.launch {
             try {
                 _erreur.value = null
-                repository.ajouterColocataire(nom)
+                repository.ajouterColocataire(groupeId, nom)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

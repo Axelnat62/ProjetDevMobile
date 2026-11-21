@@ -32,7 +32,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -52,7 +51,6 @@ fun GroupeRoute(
 
     GroupeScreen(
         uiState = uiState,
-        onEnregistrerGroupe = viewModel::enregistrerGroupe,
         onAjouterColocataire = viewModel::ajouterColocataire,
         onSupprimerColocataire = viewModel::supprimerColocataire,
         onEffacerErreur = viewModel::effacerErreur,
@@ -71,22 +69,12 @@ fun GroupeRoute(
 @Composable
 fun GroupeScreen(
     uiState: GroupeUiState,
-    onEnregistrerGroupe: (String, String) -> Unit,
     onAjouterColocataire: (String) -> Unit,
     onSupprimerColocataire: (Long) -> Unit,
     onEffacerErreur: () -> Unit,
     onPartagerCode: (String, String) -> Unit
 ) {
-    var nomGroupe by rememberSaveable { mutableStateOf("") }
-    var codeInvitation by rememberSaveable { mutableStateOf("") }
     var nouveauColoc by rememberSaveable { mutableStateOf("") }
-
-    LaunchedEffect(uiState.groupe) {
-        uiState.groupe?.let { groupe ->
-            if (nomGroupe.isBlank()) nomGroupe = groupe.nom
-            if (codeInvitation.isBlank()) codeInvitation = groupe.codeInvitation
-        }
-    }
 
     if (uiState.chargement) {
         Column(
@@ -104,13 +92,6 @@ fun GroupeScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        item {
-            Text(
-                text = "Mon groupe de colocation",
-                style = MaterialTheme.typography.headlineSmall
-            )
-        }
-
         if (uiState.erreur != null) {
             item {
                 Card(
@@ -139,54 +120,34 @@ fun GroupeScreen(
             }
         }
 
-        item {
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        text = if (uiState.groupe == null) "Créer la colocation" else "Informations du groupe",
-                        style = MaterialTheme.typography.titleMedium
-                    )
-
-                    OutlinedTextField(
-                        value = nomGroupe,
-                        onValueChange = { nomGroupe = it },
-                        label = { Text("Nom de la colocation (ex. Appart 4B)") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    OutlinedTextField(
-                        value = codeInvitation,
-                        onValueChange = { codeInvitation = it },
-                        label = { Text("Code d'invitation (ex. COLOC2026)") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
+        // Carte résumé du groupe + partage du code
+        uiState.groupe?.let { groupe ->
+            item {
+                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Button(
-                            onClick = { onEnregistrerGroupe(nomGroupe, codeInvitation) },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("Enregistrer")
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = groupe.nom,
+                                style = MaterialTheme.typography.titleLarge
+                            )
+                            Text(
+                                text = "Code d'invitation : ${groupe.codeInvitation}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
-
-                        if (uiState.groupe != null) {
-                            FilledTonalButton(
-                                onClick = {
-                                    onPartagerCode(uiState.groupe.nom, uiState.groupe.codeInvitation)
-                                }
-                            ) {
-                                Icon(Icons.Default.Share, contentDescription = "Partager")
-                                Spacer(Modifier.width(6.dp))
-                                Text("Inviter")
-                            }
+                        FilledTonalButton(
+                            onClick = { onPartagerCode(groupe.nom, groupe.codeInvitation) }
+                        ) {
+                            Icon(Icons.Default.Share, contentDescription = "Partager")
+                            Spacer(Modifier.width(6.dp))
+                            Text("Inviter")
                         }
                     }
                 }

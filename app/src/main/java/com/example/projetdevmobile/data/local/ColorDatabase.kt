@@ -12,7 +12,7 @@ import androidx.room.RoomDatabase
         ArticleCourseEntity::class,
         DepenseEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class ColocDatabase : RoomDatabase() {
@@ -31,7 +31,9 @@ abstract class ColocDatabase : RoomDatabase() {
                     context.applicationContext,
                     ColocDatabase::class.java,
                     "coloc_database"
-                ).build()
+                )
+                    .fallbackToDestructiveMigration()
+                    .build()
                 INSTANCE = instance
                 instance
             }

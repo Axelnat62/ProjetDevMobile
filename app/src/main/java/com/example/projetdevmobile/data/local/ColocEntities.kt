@@ -13,17 +13,41 @@ data class GroupeEntity(
     val codeInvitation: String
 )
 
-@Entity(tableName = "colocataires")
+@Entity(
+    tableName = "colocataires",
+    foreignKeys = [
+        ForeignKey(
+            entity = GroupeEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["groupeId"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [Index(value = ["groupeId"])]
+)
 data class ColocataireEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
+    val groupeId: Long,
     val nom: String
 )
 
-@Entity(tableName = "articles_course")
+@Entity(
+    tableName = "articles_course",
+    foreignKeys = [
+        ForeignKey(
+            entity = GroupeEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["groupeId"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [Index(value = ["groupeId"])]
+)
 data class ArticleCourseEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
+    val groupeId: Long,
     val nom: String,
     val achete: Boolean = false
 )
@@ -32,17 +56,24 @@ data class ArticleCourseEntity(
     tableName = "depenses",
     foreignKeys = [
         ForeignKey(
+            entity = GroupeEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["groupeId"],
+            onDelete = ForeignKey.CASCADE
+        ),
+        ForeignKey(
             entity = ColocataireEntity::class,
             parentColumns = ["id"],
             childColumns = ["payeurId"],
             onDelete = ForeignKey.CASCADE
         )
     ],
-    indices = [Index(value = ["payeurId"])]
+    indices = [Index(value = ["groupeId"]), Index(value = ["payeurId"])]
 )
 data class DepenseEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
+    val groupeId: Long,
     val titre: String,
     val montant: Double,
     val payeurId: Long,

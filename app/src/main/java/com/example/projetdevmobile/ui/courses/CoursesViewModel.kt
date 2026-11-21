@@ -21,13 +21,14 @@ data class CoursesUiState(
 )
 
 class CoursesViewModel(
-    private val repository: ColocRepository
+    private val repository: ColocRepository,
+    private val groupeId: Long
 ) : ViewModel() {
 
     private val _erreur = MutableStateFlow<String?>(null)
 
     val uiState: StateFlow<CoursesUiState> = combine(
-        repository.articlesCourse,
+        repository.observerArticlesCourse(groupeId),
         _erreur
     ) { articles, erreur ->
         CoursesUiState(
@@ -47,7 +48,7 @@ class CoursesViewModel(
         viewModelScope.launch {
             try {
                 _erreur.value = null
-                repository.ajouterArticle(nom)
+                repository.ajouterArticle(groupeId, nom)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -83,7 +84,7 @@ class CoursesViewModel(
     fun nettoyerAchetes() {
         viewModelScope.launch {
             try {
-                repository.supprimerArticlesAchetes()
+                repository.supprimerArticlesAchetes(groupeId)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
