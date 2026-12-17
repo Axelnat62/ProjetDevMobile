@@ -4,6 +4,7 @@ import android.util.Log
 import com.example.projetdevmobile.model.ArticleCourse
 import com.example.projetdevmobile.model.Colocataire
 import com.example.projetdevmobile.model.Depense
+import com.example.projetdevmobile.model.Evenement
 import com.example.projetdevmobile.model.Groupe
 import com.example.projetdevmobile.model.Tache
 import com.google.firebase.auth.FirebaseAuth
@@ -30,6 +31,7 @@ class FirestoreColocRepository(
     private val articlesRef = db.collection("articles")
     private val depensesRef = db.collection("depenses")
     private val tachesRef = db.collection("taches")
+    private val evenementsRef = db.collection("evenements")
 
     private val mutexConnexion = Mutex()
 
@@ -261,6 +263,35 @@ class FirestoreColocRepository(
         tachesRef.document(id.toString()).delete().await()
     }
 
+    override fun observerEvenements(groupeId: Long): Flow<List<Evenement>> =
+        observerDuGroupe(evenementsRef.whereEqualTo("groupeId", groupeId)) { liste ->
+            liste.mapNotNull { it.versEvenement() }.sortedBy { it.dateMillis }
+        }
+
+    override suspend fun ajouterEvenement(
+        groupeId: Long,
+        titre: String,
+        dateMillis: Long,
+        description: String
+    ) {
+        val titrePropre = titre.trim()
+        require(titrePropre.isNotBlank()) { "Le nom de l'événement est obligatoire." }
+        val id = nouvelId()
+        evenementsRef.document(id.toString()).set(
+            mapOf(
+                "id" to id,
+                "groupeId" to groupeId,
+                "titre" to titrePropre,
+                "dateMillis" to dateMillis,
+                "description" to description.trim()
+            )
+        ).await()
+    }
+
+    override suspend fun supprimerEvenement(id: Long) {
+        evenementsRef.document(id.toString()).delete().await()
+    }
+
     private suspend fun idsColocataires(groupeId: Long): List<Long> =
         colocatairesRef.whereEqualTo("groupeId", groupeId).get().await()
             .documents.mapNotNull { it.getLong("id") }.sorted()
@@ -346,6 +377,16 @@ class FirestoreColocRepository(
             echeanceMillis = getLong("echeanceMillis") ?: 0L,
             recurrente = getBoolean("recurrente") ?: false,
             faite = getBoolean("faite") ?: false
+        )
+    }
+
+    private fun DocumentSnapshot.versEvenement(): Evenement? {
+        val id = getLong("id") ?: return null
+        return Evenement(
+            id = id,
+            titre = getString("titre").orEmpty(),
+            dateMillis = getLong("dateMillis") ?: 0L,
+            description = getString("description").orEmpty()
         )
     }
 

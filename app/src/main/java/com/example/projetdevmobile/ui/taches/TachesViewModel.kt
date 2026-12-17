@@ -121,6 +121,10 @@ class TachesViewModel(
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
         }
+        if (calendrier.timeInMillis <= System.currentTimeMillis()) {
+            calendrier.set(Calendar.HOUR_OF_DAY, 23)
+            calendrier.set(Calendar.MINUTE, 59)
+        }
         return calendrier.timeInMillis
     }
 }

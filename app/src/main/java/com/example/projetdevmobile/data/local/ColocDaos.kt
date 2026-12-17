@@ -86,3 +86,15 @@ interface TacheDao {
     @Query("DELETE FROM taches WHERE id = :id")
     suspend fun supprimer(id: Long)
 }
+
+@Dao
+interface EvenementDao {
+    @Query("SELECT * FROM evenements WHERE groupeId = :groupeId ORDER BY dateMillis ASC")
+    fun observerEvenements(groupeId: Long): Flow<List<EvenementEntity>>
+
+    @Insert
+    suspend fun inserer(evenement: EvenementEntity): Long
+
+    @Query("DELETE FROM evenements WHERE id = :id")
+    suspend fun supprimer(id: Long)
+}

@@ -5,10 +5,12 @@ import com.example.projetdevmobile.data.local.ColocDatabase
 import com.example.projetdevmobile.data.local.ColocataireEntity
 import com.example.projetdevmobile.data.local.DepenseEntity
 import com.example.projetdevmobile.data.local.GroupeEntity
+import com.example.projetdevmobile.data.local.EvenementEntity
 import com.example.projetdevmobile.data.local.TacheEntity
 import com.example.projetdevmobile.model.ArticleCourse
 import com.example.projetdevmobile.model.Colocataire
 import com.example.projetdevmobile.model.Depense
+import com.example.projetdevmobile.model.Evenement
 import com.example.projetdevmobile.model.Groupe
 import com.example.projetdevmobile.model.Tache
 import kotlinx.coroutines.flow.Flow
@@ -48,6 +50,10 @@ interface ColocRepository {
     )
     suspend fun basculerTache(id: Long)
     suspend fun supprimerTache(id: Long)
+
+    fun observerEvenements(groupeId: Long): Flow<List<Evenement>>
+    suspend fun ajouterEvenement(groupeId: Long, titre: String, dateMillis: Long, description: String)
+    suspend fun supprimerEvenement(id: Long)
 }
 
 class RoomColocRepository(
@@ -57,6 +63,7 @@ class RoomColocRepository(
     private val courseDao = db.courseDao()
     private val depenseDao = db.depenseDao()
     private val tacheDao = db.tacheDao()
+    private val evenementDao = db.evenementDao()
 
     override val groupes: Flow<List<Groupe>> =
         groupeDao.observerGroupes().map { liste ->
@@ -220,6 +227,40 @@ class RoomColocRepository(
 
     override suspend fun supprimerTache(id: Long) {
         tacheDao.supprimer(id)
+    }
+
+    override fun observerEvenements(groupeId: Long): Flow<List<Evenement>> =
+        evenementDao.observerEvenements(groupeId).map { liste ->
+            liste.map {
+                Evenement(
+                    id = it.id,
+                    titre = it.titre,
+                    dateMillis = it.dateMillis,
+                    description = it.description
+                )
+            }
+        }
+
+    override suspend fun ajouterEvenement(
+        groupeId: Long,
+        titre: String,
+        dateMillis: Long,
+        description: String
+    ) {
+        val titrePropre = titre.trim()
+        require(titrePropre.isNotBlank()) { "Le nom de l'événement est obligatoire." }
+        evenementDao.inserer(
+            EvenementEntity(
+                groupeId = groupeId,
+                titre = titrePropre,
+                dateMillis = dateMillis,
+                description = description.trim()
+            )
+        )
+    }
+
+    override suspend fun supprimerEvenement(id: Long) {
+        evenementDao.supprimer(id)
     }
 
     private suspend fun colocataireSuivant(groupeId: Long, actuelId: Long?): Long? {

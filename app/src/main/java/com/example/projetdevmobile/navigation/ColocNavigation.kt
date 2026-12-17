@@ -6,6 +6,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,6 +40,8 @@ import com.example.projetdevmobile.ui.courses.CoursesRoute
 import com.example.projetdevmobile.ui.courses.CoursesViewModel
 import com.example.projetdevmobile.ui.depenses.DepensesRoute
 import com.example.projetdevmobile.ui.depenses.DepensesViewModel
+import com.example.projetdevmobile.ui.evenements.EvenementsRoute
+import com.example.projetdevmobile.ui.evenements.EvenementsViewModel
 import com.example.projetdevmobile.ui.groupe.GroupeRoute
 import com.example.projetdevmobile.ui.groupe.GroupeViewModel
 import com.example.projetdevmobile.ui.taches.TachesRoute
@@ -99,12 +102,14 @@ private fun EspaceGroupe(
         initializer { CoursesViewModel(repository, groupeId) }
         initializer { DepensesViewModel(repository, groupeId) }
         initializer { TachesViewModel(repository, groupeId) }
+        initializer { EvenementsViewModel(repository, groupeId) }
     }
 
     val groupeVm: GroupeViewModel = viewModel(factory = factory)
     val coursesVm: CoursesViewModel = viewModel(factory = factory)
     val depensesVm: DepensesViewModel = viewModel(factory = factory)
     val tachesVm: TachesViewModel = viewModel(factory = factory)
+    val evenementsVm: EvenementsViewModel = viewModel(factory = factory)
 
     val groupeState by groupeVm.uiState.collectAsStateWithLifecycle()
 
@@ -152,6 +157,12 @@ private fun EspaceGroupe(
                     icon = { Icon(Icons.Default.Checklist, contentDescription = "Tâches") },
                     label = { Text("Tâches") }
                 )
+                NavigationBarItem(
+                    selected = ongletSelectionne == 4,
+                    onClick = { ongletSelectionne = 4 },
+                    icon = { Icon(Icons.Default.Event, contentDescription = "Événements") },
+                    label = { Text("Agenda") }
+                )
             }
         }
     ) { innerPadding ->
@@ -161,6 +172,7 @@ private fun EspaceGroupe(
                 1 -> CoursesRoute(viewModel = coursesVm)
                 2 -> DepensesRoute(viewModel = depensesVm)
                 3 -> TachesRoute(viewModel = tachesVm)
+                4 -> EvenementsRoute(viewModel = evenementsVm)
             }
         }
     }

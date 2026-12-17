@@ -108,3 +108,24 @@ data class TacheEntity(
     val recurrente: Boolean,
     val faite: Boolean = false
 )
+
+@Entity(
+    tableName = "evenements",
+    foreignKeys = [
+        ForeignKey(
+            entity = GroupeEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["groupeId"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [Index(value = ["groupeId"])]
+)
+data class EvenementEntity(
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0,
+    val groupeId: Long,
+    val titre: String,
+    val dateMillis: Long,
+    val description: String
+)

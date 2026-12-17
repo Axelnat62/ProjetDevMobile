@@ -13,6 +13,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.example.projetdevmobile.MainActivity
 import com.example.projetdevmobile.data.FournisseurRepository
+import com.example.projetdevmobile.model.Evenement
 import com.example.projetdevmobile.model.Groupe
 import com.example.projetdevmobile.model.Tache
 import kotlinx.coroutines.CancellationException
@@ -49,6 +50,16 @@ class RappelTacheWorker(
                             preferences.edit().putBoolean(cle, true).apply()
                         }
                     }
+
+                repository.observerEvenements(groupe.id).first()
+                    .filter { it.dateMillis in maintenant..limite }
+                    .forEach { evenement ->
+                        val cle = "evt_${evenement.id}_${evenement.dateMillis}"
+                        if (!preferences.contains(cle)) {
+                            afficherEvenement(groupe, evenement)
+                            preferences.edit().putBoolean(cle, true).apply()
+                        }
+                    }
             }
             Result.success()
         } catch (e: CancellationException) {
@@ -66,15 +77,6 @@ class RappelTacheWorker(
             ) == PackageManager.PERMISSION_GRANTED
 
     private fun afficher(groupe: Groupe, tache: Tache, nom: String?, enRetard: Boolean) {
-        val ouvrirApp = PendingIntent.getActivity(
-            applicationContext,
-            0,
-            Intent(applicationContext, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            },
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-
         val heure = SimpleDateFormat("EEE d MMM 'à' HH'h'mm", Locale.CANADA_FRENCH)
             .format(Date(tache.echeanceMillis))
         val titre = if (enRetard) "Tâche en retard : ${tache.titre}" else "Rappel : ${tache.titre}"
@@ -84,19 +86,42 @@ class RappelTacheWorker(
             "Échéance : $heure"
         }
 
+        envoyer(tache.id.hashCode(), titre, texte, groupe.nom)
+    }
+
+    private fun afficherEvenement(groupe: Groupe, evenement: Evenement) {
+        val heure = SimpleDateFormat("EEE d MMM 'à' HH'h'mm", Locale.CANADA_FRENCH)
+            .format(Date(evenement.dateMillis))
+        envoyer(
+            identifiant = ("evt" + evenement.id).hashCode(),
+            titre = "Événement : ${evenement.titre}",
+            texte = "Prévu le $heure",
+            groupe = groupe.nom
+        )
+    }
+
+    private fun envoyer(identifiant: Int, titre: String, texte: String, groupe: String) {
+        val ouvrirApp = PendingIntent.getActivity(
+            applicationContext,
+            0,
+            Intent(applicationContext, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            },
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
         val notification = NotificationCompat.Builder(applicationContext, RappelsTaches.ID_CANAL)
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
             .setContentTitle(titre)
             .setContentText(texte)
-            .setSubText(groupe.nom)
+            .setSubText(groupe)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(ouvrirApp)
             .setAutoCancel(true)
             .build()
 
         try {
-            NotificationManagerCompat.from(applicationContext)
-                .notify(tache.id.hashCode(), notification)
+            NotificationManagerCompat.from(applicationContext).notify(identifiant, notification)
         } catch (e: SecurityException) {
             return
         }

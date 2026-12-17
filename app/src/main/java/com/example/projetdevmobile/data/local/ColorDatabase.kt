@@ -11,9 +11,10 @@ import androidx.room.RoomDatabase
         ColocataireEntity::class,
         ArticleCourseEntity::class,
         DepenseEntity::class,
-        TacheEntity::class
+        TacheEntity::class,
+        EvenementEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class ColocDatabase : RoomDatabase() {
@@ -21,6 +22,7 @@ abstract class ColocDatabase : RoomDatabase() {
     abstract fun courseDao(): CourseDao
     abstract fun depenseDao(): DepenseDao
     abstract fun tacheDao(): TacheDao
+    abstract fun evenementDao(): EvenementDao
 
     companion object {
         @Volatile
