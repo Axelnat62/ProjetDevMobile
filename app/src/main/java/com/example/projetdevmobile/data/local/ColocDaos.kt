@@ -68,14 +68,12 @@ interface DepenseDao {
 
 @Dao
 interface TacheDao {
-    // Les tâches à faire d'abord, triées par échéance la plus proche
     @Query("SELECT * FROM taches WHERE groupeId = :groupeId ORDER BY faite ASC, echeanceMillis ASC")
     fun observerTaches(groupeId: Long): Flow<List<TacheEntity>>
 
     @Query("SELECT * FROM taches WHERE id = :id")
     suspend fun trouverParId(id: Long): TacheEntity?
 
-    // Les identifiants des colocataires du groupe, dans un ordre fixe (sert à la rotation)
     @Query("SELECT id FROM colocataires WHERE groupeId = :groupeId ORDER BY id ASC")
     suspend fun idsColocataires(groupeId: Long): List<Long>
 

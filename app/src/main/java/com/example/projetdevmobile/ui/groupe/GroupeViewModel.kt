@@ -24,7 +24,6 @@ class GroupeViewModel(
     private val repository: ColocRepository,
     private val groupeId: Long
 ) : ViewModel() {
-
     private val _erreur = MutableStateFlow<String?>(null)
 
     val uiState: StateFlow<GroupeUiState> = combine(

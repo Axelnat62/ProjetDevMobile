@@ -254,7 +254,6 @@ fun AccueilScreen(
     }
 }
 
-/** Petite fenêtre réutilisée pour "Créer" et "Rejoindre". */
 @Composable
 private fun DialogueDeuxChamps(
     titre: String,

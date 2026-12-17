@@ -21,7 +21,6 @@ data class AccueilUiState(
 class AccueilViewModel(
     private val repository: ColocRepository
 ) : ViewModel() {
-
     private val _erreur = MutableStateFlow<String?>(null)
 
     val uiState: StateFlow<AccueilUiState> = combine(

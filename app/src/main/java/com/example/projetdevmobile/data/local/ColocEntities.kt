@@ -93,7 +93,6 @@ data class DepenseEntity(
             entity = ColocataireEntity::class,
             parentColumns = ["id"],
             childColumns = ["assigneId"],
-            // Si on supprime le colocataire, la tâche reste mais n'est plus assignée
             onDelete = ForeignKey.SET_NULL
         )
     ],

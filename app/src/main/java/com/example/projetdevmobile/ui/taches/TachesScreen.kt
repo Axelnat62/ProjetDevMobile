@@ -69,13 +69,11 @@ fun TachesScreen(
     onSupprimerTache: (Long) -> Unit,
     onEffacerErreur: () -> Unit
 ) {
-    // État du formulaire, conservé lors d'une rotation d'écran
     var titre by rememberSaveable { mutableStateOf("") }
     var assigneId by rememberSaveable { mutableStateOf<Long?>(null) }
     var joursEcheance by rememberSaveable { mutableIntStateOf(0) }
     var recurrente by rememberSaveable { mutableStateOf(false) }
 
-    // Sélectionne automatiquement le premier colocataire si personne n'est choisi
     LaunchedEffect(uiState.colocataires) {
         if (uiState.colocataires.none { it.id == assigneId }) {
             assigneId = uiState.colocataires.firstOrNull()?.id
@@ -133,7 +131,6 @@ fun TachesScreen(
             }
         }
 
-        // Résumé
         item {
             ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -152,7 +149,6 @@ fun TachesScreen(
             }
         }
 
-        // Formulaire d'ajout
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(

@@ -120,7 +120,6 @@ fun GroupeScreen(
             }
         }
 
-        // Carte résumé du groupe + partage du code
         uiState.groupe?.let { groupe ->
             item {
                 ElevatedCard(modifier = Modifier.fillMaxWidth()) {

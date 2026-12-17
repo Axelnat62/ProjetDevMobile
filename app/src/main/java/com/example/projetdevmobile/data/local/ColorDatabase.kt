@@ -17,7 +17,6 @@ import androidx.room.RoomDatabase
     exportSchema = false
 )
 abstract class ColocDatabase : RoomDatabase() {
-
     abstract fun groupeDao(): GroupeDao
     abstract fun courseDao(): CourseDao
     abstract fun depenseDao(): DepenseDao

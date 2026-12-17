@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.Calendar
 
-/** Une tâche prête à afficher : on ajoute le nom de la personne et l'état "en retard". */
 data class TacheLigne(
     val tache: Tache,
     val nomAssigne: String,
@@ -34,7 +33,6 @@ class TachesViewModel(
     private val repository: ColocRepository,
     private val groupeId: Long
 ) : ViewModel() {
-
     private val _erreur = MutableStateFlow<String?>(null)
 
     val uiState: StateFlow<TachesUiState> = combine(
@@ -64,9 +62,6 @@ class TachesViewModel(
         initialValue = TachesUiState()
     )
 
-    /**
-     * @param joursAvantEcheance 0 = aujourd'hui, 1 = demain, 7 = dans une semaine
-     */
     fun ajouterTache(titre: String, assigneId: Long?, joursAvantEcheance: Int, recurrente: Boolean) {
         if (titre.isBlank()) {
             _erreur.value = "Donne un nom à la tâche."
@@ -118,7 +113,6 @@ class TachesViewModel(
         _erreur.value = null
     }
 
-    /** Échéance fixée à 18 h le jour choisi. */
     private fun calculerEcheance(jours: Int): Long {
         val calendrier = Calendar.getInstance().apply {
             add(Calendar.DAY_OF_YEAR, jours)

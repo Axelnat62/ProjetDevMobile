@@ -22,12 +22,10 @@ interface ColocRepository {
     fun observerArticlesCourse(groupeId: Long): Flow<List<ArticleCourse>>
     fun observerDepenses(groupeId: Long): Flow<List<Depense>>
 
-    /** Crée un groupe et y ajoute la personne (si un prénom est donné). Retourne l'id du groupe. */
     suspend fun creerGroupe(nom: String, monPrenom: String): Long
-    /** Rejoint un groupe existant grâce à son code d'invitation. Retourne l'id du groupe. */
     suspend fun rejoindreGroupe(code: String, monPrenom: String): Long
-    /** Retire le groupe de la liste "Mes groupes" de cet appareil. */
     suspend fun supprimerGroupe(groupeId: Long)
+    suspend fun monColocataireId(groupeId: Long): Long?
 
     suspend fun ajouterColocataire(groupeId: Long, nom: String)
     suspend fun supprimerColocataire(id: Long)
@@ -40,7 +38,6 @@ interface ColocRepository {
     suspend fun ajouterDepense(groupeId: Long, titre: String, montant: Double, payeurId: Long)
     suspend fun supprimerDepense(id: Long)
 
-    // --- Tâches ménagères ---
     fun observerTaches(groupeId: Long): Flow<List<Tache>>
     suspend fun ajouterTache(
         groupeId: Long,
@@ -56,12 +53,10 @@ interface ColocRepository {
 class RoomColocRepository(
     private val db: ColocDatabase
 ) : ColocRepository {
-
     private val groupeDao = db.groupeDao()
     private val courseDao = db.courseDao()
     private val depenseDao = db.depenseDao()
     private val tacheDao = db.tacheDao()
-
 
     override val groupes: Flow<List<Groupe>> =
         groupeDao.observerGroupes().map { liste ->
@@ -96,7 +91,6 @@ class RoomColocRepository(
             }
         }
 
-
     override suspend fun creerGroupe(nom: String, monPrenom: String): Long {
         val nomPropre = nom.trim()
         require(nomPropre.isNotBlank()) { "Le nom du groupe ne peut pas être vide." }
@@ -108,8 +102,6 @@ class RoomColocRepository(
         return groupeId
     }
 
-    // En local, "rejoindre" ne peut retrouver qu'un groupe déjà présent sur ce téléphone :
-    // la vraie version multi-appareils est FirestoreColocRepository.
     override suspend fun rejoindreGroupe(code: String, monPrenom: String): Long {
         val codePropre = code.trim().uppercase()
         require(codePropre.isNotBlank()) { "Entre un code d'invitation." }
@@ -122,6 +114,8 @@ class RoomColocRepository(
     override suspend fun supprimerGroupe(groupeId: Long) {
         groupeDao.supprimerGroupe(groupeId)
     }
+
+    override suspend fun monColocataireId(groupeId: Long): Long? = null
 
     override suspend fun ajouterColocataire(groupeId: Long, nom: String) {
         val nomPropre = nom.trim()
@@ -172,8 +166,6 @@ class RoomColocRepository(
         depenseDao.supprimer(id)
     }
 
-    // --- TÂCHES MÉNAGÈRES ---
-
     override fun observerTaches(groupeId: Long): Flow<List<Tache>> =
         tacheDao.observerTaches(groupeId).map { liste ->
             liste.map {
@@ -213,12 +205,6 @@ class RoomColocRepository(
         )
     }
 
-    /**
-     * Règle métier de la rotation :
-     * - tâche déjà faite -> on la remet "à faire" (annulation)
-     * - tâche ponctuelle -> elle devient "faite"
-     * - tâche récurrente -> elle passe au colocataire suivant, une semaine plus tard
-     */
     override suspend fun basculerTache(id: Long) {
         val tache = tacheDao.trouverParId(id) ?: return
         val nouvelle = when {
@@ -240,7 +226,7 @@ class RoomColocRepository(
         val ids = tacheDao.idsColocataires(groupeId)
         if (ids.isEmpty()) return null
         val position = ids.indexOf(actuelId)
-        // Si personne n'était assigné (position = -1), on commence par le premier
+
         return ids[(position + 1) % ids.size]
     }
 
