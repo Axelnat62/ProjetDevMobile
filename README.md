@@ -15,6 +15,3 @@ Application Android pour organiser la vie en colocation : courses, d√©penses, t√
 
 Kotlin, Jetpack Compose, MVVM, Room, Firebase Firestore et Authentication, WorkManager.
 
-## Lancer le projet
-
-Ouvrir le projet dans Android Studio, puis cliquer sur **Run**.
