@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "964863432830",
+    "project_id": "macoloc-baf34",
+    "storage_bucket": "macoloc-baf34.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:964863432830:android:c6742590a81de59aa2a02f",
+        "android_client_info": {
+          "package_name": "com.example.projetdevmobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAIIuLq_41Ebb2IxZu514Zt-25k4wTcnQg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

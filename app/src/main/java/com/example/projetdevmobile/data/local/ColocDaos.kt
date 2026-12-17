@@ -17,6 +17,9 @@ interface GroupeDao {
     @Insert
     suspend fun insererGroupe(groupe: GroupeEntity): Long
 
+    @Query("SELECT * FROM groupes WHERE codeInvitation = :code LIMIT 1")
+    suspend fun trouverParCode(code: String): GroupeEntity?
+
     @Query("DELETE FROM groupes WHERE id = :groupeId")
     suspend fun supprimerGroupe(groupeId: Long)
 

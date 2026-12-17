@@ -39,15 +39,28 @@ class AccueilViewModel(
         initialValue = AccueilUiState()
     )
 
-    fun creerGroupe(nom: String) {
+    fun creerGroupe(nom: String, monPrenom: String) {
         viewModelScope.launch {
             try {
                 _erreur.value = null
-                repository.creerGroupe(nom)
+                repository.creerGroupe(nom, monPrenom)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 _erreur.value = e.message ?: "Impossible de créer le groupe."
+            }
+        }
+    }
+
+    fun rejoindreGroupe(code: String, monPrenom: String) {
+        viewModelScope.launch {
+            try {
+                _erreur.value = null
+                repository.rejoindreGroupe(code, monPrenom)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _erreur.value = e.message ?: "Impossible de rejoindre le groupe."
             }
         }
     }

@@ -22,7 +22,11 @@ interface ColocRepository {
     fun observerArticlesCourse(groupeId: Long): Flow<List<ArticleCourse>>
     fun observerDepenses(groupeId: Long): Flow<List<Depense>>
 
-    suspend fun creerGroupe(nom: String): Long
+    /** Crée un groupe et y ajoute la personne (si un prénom est donné). Retourne l'id du groupe. */
+    suspend fun creerGroupe(nom: String, monPrenom: String): Long
+    /** Rejoint un groupe existant grâce à son code d'invitation. Retourne l'id du groupe. */
+    suspend fun rejoindreGroupe(code: String, monPrenom: String): Long
+    /** Retire le groupe de la liste "Mes groupes" de cet appareil. */
     suspend fun supprimerGroupe(groupeId: Long)
 
     suspend fun ajouterColocataire(groupeId: Long, nom: String)
@@ -93,13 +97,26 @@ class RoomColocRepository(
         }
 
 
-    override suspend fun creerGroupe(nom: String): Long {
+    override suspend fun creerGroupe(nom: String, monPrenom: String): Long {
         val nomPropre = nom.trim()
         require(nomPropre.isNotBlank()) { "Le nom du groupe ne peut pas être vide." }
         val codeAuto = genererCodeInvitation()
-        return groupeDao.insererGroupe(
+        val groupeId = groupeDao.insererGroupe(
             GroupeEntity(nom = nomPropre, codeInvitation = codeAuto)
         )
+        if (monPrenom.isNotBlank()) ajouterColocataire(groupeId, monPrenom)
+        return groupeId
+    }
+
+    // En local, "rejoindre" ne peut retrouver qu'un groupe déjà présent sur ce téléphone :
+    // la vraie version multi-appareils est FirestoreColocRepository.
+    override suspend fun rejoindreGroupe(code: String, monPrenom: String): Long {
+        val codePropre = code.trim().uppercase()
+        require(codePropre.isNotBlank()) { "Entre un code d'invitation." }
+        val groupe = groupeDao.trouverParCode(codePropre)
+            ?: error("Aucun groupe ne correspond au code $codePropre.")
+        if (monPrenom.isNotBlank()) ajouterColocataire(groupe.id, monPrenom)
+        return groupe.id
     }
 
     override suspend fun supprimerGroupe(groupeId: Long) {

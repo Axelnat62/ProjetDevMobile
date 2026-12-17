@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -53,6 +54,7 @@ fun AccueilRoute(
     AccueilScreen(
         uiState = uiState,
         onCreerGroupe = viewModel::creerGroupe,
+        onRejoindreGroupe = viewModel::rejoindreGroupe,
         onSupprimerGroupe = viewModel::supprimerGroupe,
         onOuvrirGroupe = onOuvrirGroupe,
         onEffacerErreur = viewModel::effacerErreur
@@ -63,13 +65,14 @@ fun AccueilRoute(
 @Composable
 fun AccueilScreen(
     uiState: AccueilUiState,
-    onCreerGroupe: (String) -> Unit,
+    onCreerGroupe: (String, String) -> Unit,
+    onRejoindreGroupe: (String, String) -> Unit,
     onSupprimerGroupe: (Long) -> Unit,
     onOuvrirGroupe: (Long) -> Unit,
     onEffacerErreur: () -> Unit
 ) {
-    var afficherDialogue by rememberSaveable { mutableStateOf(false) }
-    var nomNouveauGroupe by rememberSaveable { mutableStateOf("") }
+    var afficherCreation by rememberSaveable { mutableStateOf(false) }
+    var afficherRejoindre by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -80,7 +83,13 @@ fun AccueilScreen(
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 ),
                 actions = {
-                    IconButton(onClick = { afficherDialogue = true }) {
+                    IconButton(onClick = { afficherRejoindre = true }) {
+                        Icon(
+                            imageVector = Icons.Default.GroupAdd,
+                            contentDescription = "Rejoindre un groupe avec un code"
+                        )
+                    }
+                    IconButton(onClick = { afficherCreation = true }) {
                         Icon(
                             imageVector = Icons.Default.Add,
                             contentDescription = "Créer un groupe"
@@ -216,45 +225,81 @@ fun AccueilScreen(
         }
     }
 
-    if (afficherDialogue) {
-        AlertDialog(
-            onDismissRequest = {
-                afficherDialogue = false
-                nomNouveauGroupe = ""
+    if (afficherCreation) {
+        DialogueDeuxChamps(
+            titre = "Nouveau groupe",
+            libelle1 = "Nom du groupe (ex. Appart 4B)",
+            libelle2 = "Ton prénom",
+            texteBouton = "Créer",
+            onValider = { nom, prenom ->
+                onCreerGroupe(nom, prenom)
+                afficherCreation = false
             },
-            title = { Text("Nouveau groupe") },
-            text = {
+            onAnnuler = { afficherCreation = false }
+        )
+    }
+
+    if (afficherRejoindre) {
+        DialogueDeuxChamps(
+            titre = "Rejoindre un groupe",
+            libelle1 = "Code d'invitation (ex. A7K9P2)",
+            libelle2 = "Ton prénom",
+            texteBouton = "Rejoindre",
+            onValider = { code, prenom ->
+                onRejoindreGroupe(code, prenom)
+                afficherRejoindre = false
+            },
+            onAnnuler = { afficherRejoindre = false }
+        )
+    }
+}
+
+/** Petite fenêtre réutilisée pour "Créer" et "Rejoindre". */
+@Composable
+private fun DialogueDeuxChamps(
+    titre: String,
+    libelle1: String,
+    libelle2: String,
+    texteBouton: String,
+    onValider: (String, String) -> Unit,
+    onAnnuler: () -> Unit
+) {
+    var champ1 by rememberSaveable { mutableStateOf("") }
+    var champ2 by rememberSaveable { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onAnnuler,
+        title = { Text(titre) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
-                    value = nomNouveauGroupe,
-                    onValueChange = { nomNouveauGroupe = it },
-                    label = { Text("Nom du groupe (ex. Appart 4B)") },
+                    value = champ1,
+                    onValueChange = { champ1 = it },
+                    label = { Text(libelle1) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        if (nomNouveauGroupe.isNotBlank()) {
-                            onCreerGroupe(nomNouveauGroupe)
-                            nomNouveauGroupe = ""
-                            afficherDialogue = false
-                        }
-                    }
-                ) {
-                    Text("Créer")
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        afficherDialogue = false
-                        nomNouveauGroupe = ""
-                    }
-                ) {
-                    Text("Annuler")
-                }
+                OutlinedTextField(
+                    value = champ2,
+                    onValueChange = { champ2 = it },
+                    label = { Text(libelle2) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
-        )
-    }
+        },
+        confirmButton = {
+            Button(
+                onClick = { if (champ1.isNotBlank()) onValider(champ1, champ2) },
+                enabled = champ1.isNotBlank()
+            ) {
+                Text(texteBouton)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onAnnuler) {
+                Text("Annuler")
+            }
+        }
+    )
 }
