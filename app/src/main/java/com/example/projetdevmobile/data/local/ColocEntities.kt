@@ -79,3 +79,33 @@ data class DepenseEntity(
     val payeurId: Long,
     val dateMillis: Long
 )
+
+@Entity(
+    tableName = "taches",
+    foreignKeys = [
+        ForeignKey(
+            entity = GroupeEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["groupeId"],
+            onDelete = ForeignKey.CASCADE
+        ),
+        ForeignKey(
+            entity = ColocataireEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["assigneId"],
+            // Si on supprime le colocataire, la tâche reste mais n'est plus assignée
+            onDelete = ForeignKey.SET_NULL
+        )
+    ],
+    indices = [Index(value = ["groupeId"]), Index(value = ["assigneId"])]
+)
+data class TacheEntity(
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0,
+    val groupeId: Long,
+    val titre: String,
+    val assigneId: Long?,
+    val echeanceMillis: Long,
+    val recurrente: Boolean,
+    val faite: Boolean = false
+)

@@ -5,10 +5,12 @@ import com.example.projetdevmobile.data.local.ColocDatabase
 import com.example.projetdevmobile.data.local.ColocataireEntity
 import com.example.projetdevmobile.data.local.DepenseEntity
 import com.example.projetdevmobile.data.local.GroupeEntity
+import com.example.projetdevmobile.data.local.TacheEntity
 import com.example.projetdevmobile.model.ArticleCourse
 import com.example.projetdevmobile.model.Colocataire
 import com.example.projetdevmobile.model.Depense
 import com.example.projetdevmobile.model.Groupe
+import com.example.projetdevmobile.model.Tache
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -33,6 +35,18 @@ interface ColocRepository {
 
     suspend fun ajouterDepense(groupeId: Long, titre: String, montant: Double, payeurId: Long)
     suspend fun supprimerDepense(id: Long)
+
+    // --- Tâches ménagères ---
+    fun observerTaches(groupeId: Long): Flow<List<Tache>>
+    suspend fun ajouterTache(
+        groupeId: Long,
+        titre: String,
+        assigneId: Long?,
+        echeanceMillis: Long,
+        recurrente: Boolean
+    )
+    suspend fun basculerTache(id: Long)
+    suspend fun supprimerTache(id: Long)
 }
 
 class RoomColocRepository(
@@ -42,6 +56,7 @@ class RoomColocRepository(
     private val groupeDao = db.groupeDao()
     private val courseDao = db.courseDao()
     private val depenseDao = db.depenseDao()
+    private val tacheDao = db.tacheDao()
 
 
     override val groupes: Flow<List<Groupe>> =
@@ -140,8 +155,84 @@ class RoomColocRepository(
         depenseDao.supprimer(id)
     }
 
+    // --- TÂCHES MÉNAGÈRES ---
+
+    override fun observerTaches(groupeId: Long): Flow<List<Tache>> =
+        tacheDao.observerTaches(groupeId).map { liste ->
+            liste.map {
+                Tache(
+                    id = it.id,
+                    titre = it.titre,
+                    assigneId = it.assigneId,
+                    echeanceMillis = it.echeanceMillis,
+                    recurrente = it.recurrente,
+                    faite = it.faite
+                )
+            }
+        }
+
+    override suspend fun ajouterTache(
+        groupeId: Long,
+        titre: String,
+        assigneId: Long?,
+        echeanceMillis: Long,
+        recurrente: Boolean
+    ) {
+        val titrePropre = titre.trim()
+        require(titrePropre.isNotBlank()) { "Le nom de la tâche est obligatoire." }
+        if (assigneId != null) {
+            check(assigneId in tacheDao.idsColocataires(groupeId)) {
+                "Le colocataire choisi ne fait pas partie du groupe."
+            }
+        }
+        tacheDao.inserer(
+            TacheEntity(
+                groupeId = groupeId,
+                titre = titrePropre,
+                assigneId = assigneId,
+                echeanceMillis = echeanceMillis,
+                recurrente = recurrente
+            )
+        )
+    }
+
+    /**
+     * Règle métier de la rotation :
+     * - tâche déjà faite -> on la remet "à faire" (annulation)
+     * - tâche ponctuelle -> elle devient "faite"
+     * - tâche récurrente -> elle passe au colocataire suivant, une semaine plus tard
+     */
+    override suspend fun basculerTache(id: Long) {
+        val tache = tacheDao.trouverParId(id) ?: return
+        val nouvelle = when {
+            tache.faite -> tache.copy(faite = false)
+            !tache.recurrente -> tache.copy(faite = true)
+            else -> tache.copy(
+                assigneId = colocataireSuivant(tache.groupeId, tache.assigneId),
+                echeanceMillis = tache.echeanceMillis + UNE_SEMAINE_MILLIS
+            )
+        }
+        tacheDao.mettreAJour(nouvelle)
+    }
+
+    override suspend fun supprimerTache(id: Long) {
+        tacheDao.supprimer(id)
+    }
+
+    private suspend fun colocataireSuivant(groupeId: Long, actuelId: Long?): Long? {
+        val ids = tacheDao.idsColocataires(groupeId)
+        if (ids.isEmpty()) return null
+        val position = ids.indexOf(actuelId)
+        // Si personne n'était assigné (position = -1), on commence par le premier
+        return ids[(position + 1) % ids.size]
+    }
+
     private fun genererCodeInvitation(): String {
         val caracteres = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
         return (1..6).map { caracteres.random() }.joinToString("")
+    }
+
+    companion object {
+        private const val UNE_SEMAINE_MILLIS = 7L * 24 * 60 * 60 * 1000
     }
 }
